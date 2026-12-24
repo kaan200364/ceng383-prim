@@ -1,16 +1,16 @@
-Node v22.18.0, win32, 2026-12-24T16:56:22.907Z
+Node v22.18.0, win32, 2026-12-24T17:01:21.527Z
 
-PASS  T1      82 ms  weight 24 edges 6 connected yes
-PASS  T2      54 ms  weight 17 edges 4 connected yes
-PASS  T3      52 ms  weight 55 edges 9 connected yes
+PASS  T1      57 ms  weight 24 edges 6 connected yes
+PASS  T2      52 ms  weight 17 edges 4 connected yes
+PASS  T3      51 ms  weight 55 edges 9 connected yes
 PASS  T4      52 ms  weight 15 edges 4 connected yes
-PASS  T5      56 ms  weight 0 edges 0 connected yes
-PASS  T6      51 ms  weight 12 edges 4 connected no
-PASS  T7      53 ms  weight 3 edges 3 connected yes
+PASS  T5      52 ms  weight 0 edges 0 connected yes
+PASS  T6      53 ms  weight 12 edges 4 connected no
+PASS  T7      55 ms  weight 3 edges 3 connected yes
 PASS  T8      51 ms  weight -3 edges 3 connected yes
-PASS  T9      86 ms  weight 6995 edges 999 connected yes
-PASS  T10    322 ms  weight 26733205 edges 99999 connected yes
-PASS  T11     57 ms  weight 3 edges 2 connected no
+PASS  T9      83 ms  weight 6995 edges 999 connected yes
+PASS  T10    331 ms  weight 26733205 edges 99999 connected yes
+PASS  T11     53 ms  weight 3 edges 2 connected no
 PASS  T12     56 ms  weight 6 edges 3 connected yes
 
 PASS  Prim = Kruskal on 300 of 300 random graphs (166 not connected, seed 383)
