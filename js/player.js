@@ -273,13 +273,24 @@ function compareStarts(graph) {
       : 'Some weights in this graph are equal. ', 'In a graph with equal weights, another start vertex may give another tree, but the total weight is still the same.'));
 }
 
+// Calls handle(key) for keys pressed anywhere on the page, except where they
+// already have a job. handle returns true if it used the key. The listener
+// removes itself when element has left the page (the learner changed the stage).
+function listenToKeys(element, handle) {
+  document.addEventListener('keydown', function onKey(event) {
+    if (!element.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest('select, input, textarea, .table-box')) return;
+    if (handle(event.key)) event.preventDefault();
+  });
+}
+
 function renderStage5(root, taskDone) {
   const graphs = [['Campus', CAMPUS], ['Graph H', GRAPH_H], ['Graph W', GRAPH_W], ['Equal weights', GRAPH_TIES]];
-  let finishedRun = false;
-  let comparedStarts = false;
-  const checkTask = () => {
-    if (finishedRun && comparedStarts) taskDone();
-  };
+  const [WATCH, CHOOSE, COMPARE] = [0, 1, 2]; // the tasks of this stage, see STAGES
 
   root.append(
     html('p', {}, 'Now the crew\'s work becomes a program. The program does not search all edges again every day. It remembers one number for each vertex outside the tree and keeps its choices in a queue.'),
@@ -323,8 +334,7 @@ function renderStage5(root, taskDone) {
     html('p', {}, 'Choose another start vertex above and run the same graph again. Then let the program try every start vertex.'),
     html('div', { class: 'lab-tools' }, button('Run Prim from every start vertex', 'button button--main', () => {
       startsBox.replaceChildren(compareStarts(graphs[graphIndex][1]));
-      comparedStarts = true;
-      checkTask();
+      taskDone(COMPARE);
     })),
     startsBox,
   );
@@ -374,11 +384,6 @@ function renderStage5(root, taskDone) {
     code.mark(step.lines);
   }
 
-  function runFinished() {
-    finishedRun = true;
-    checkTask();
-  }
-
   function startWatching(graph, start, view) {
     const steps = buildSteps(graph, start);
     const counter = html('span', { class: 'player-counter' });
@@ -389,7 +394,7 @@ function renderStage5(root, taskDone) {
       explanation.replaceChildren(...describeStep(graph, start, steps[position - 1], step));
       if (position === steps.length - 1) {
         explanation.append(html('p', { class: 'message message--good' }, `✓ The queue is empty and the program ends. The MST has ${step.mst.length} edges and weight ${step.total}.`));
-        runFinished();
+        taskDone(WATCH);
       }
     });
     stepBar.replaceChildren(control.element, counter);
@@ -455,26 +460,18 @@ function renderStage5(root, taskDone) {
         finished
           ? html('p', { class: 'message message--good' }, `✓ Finished: all ${graph.n} vertices are in the tree, and its weight is ${state.total}. You were right on the first try for ${rightFirstTry} of ${graph.n} vertices. ${state.queue.length > 0 ? 'Every pair left in the queue is outdated and will be skipped.' : ''}`)
           : question());
-      if (finished) runFinished();
+      if (finished) taskDone(CHOOSE);
     };
   }
 
-  // Arrow keys (watching) and number keys (choosing) work anywhere on the page, except
-  // where they already have a job.
-  function onKey(event) {
-    if (!stepBar.isConnected) { // the learner has left this stage
-      document.removeEventListener('keydown', onKey);
-      return;
-    }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.target.closest('select, input, textarea, .table-box')) return;
-    if (control && event.key === 'ArrowRight') control.by(1);
-    else if (control && event.key === 'ArrowLeft') control.by(-1);
-    else if (choose && /^[0-9]$/.test(event.key) && Number(event.key) < graphs[graphIndex][1].n) choose(Number(event.key));
-    else return;
-    event.preventDefault();
-  }
-  document.addEventListener('keydown', onKey);
+  // Arrow keys while watching, number keys while choosing.
+  listenToKeys(stepBar, (key) => {
+    if (control && key === 'ArrowRight') control.by(1);
+    else if (control && key === 'ArrowLeft') control.by(-1);
+    else if (choose && /^[0-9]$/.test(key) && Number(key) < graphs[graphIndex][1].n) choose(Number(key));
+    else return false;
+    return true;
+  });
 
   load(0, 0);
 }

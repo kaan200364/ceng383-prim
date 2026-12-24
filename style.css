@@ -89,7 +89,7 @@ main:focus, h1:focus { outline: none; }
 .button--main { background: var(--blue); border-color: var(--blue); color: #fff; }
 .button--main:hover { background: var(--ink); border-color: var(--ink); }
 .button[aria-disabled="true"] { background: none; border: 2px dashed var(--grey); color: var(--ink-soft); cursor: not-allowed; }
-.button--quiet { border-width: 1px; font-weight: 400; font-size: .9375rem; padding: .35rem .75rem; }
+.button--quiet { white-space: nowrap; border-width: 1px; font-weight: 400; font-size: .9375rem; padding: .35rem .75rem; }
 
 .terms { margin: 1.5rem 0; max-width: 46rem; }
 .terms div { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding: .65rem 0; border-top: 1px solid var(--rule); }
@@ -232,6 +232,15 @@ select { padding: .6rem .75rem; border: 2px solid var(--ink); border-radius: .37
 .code-line code { font: inherit; white-space: pre-wrap; }
 .code-number { text-align: right; color: var(--ink-soft); }
 .code-line.is-running { background: #fff3b8; font-weight: 700; }
+
+/* ---------- Stage 6 ---------- */
+
+.code--tall { max-height: 40rem; }
+.program-explanation { min-height: 13rem; }
+.work-counts { margin-top: 1rem; }
+.code-cell { font: .8125rem/1.5 Consolas, "Cascadia Mono", Menlo, monospace; }
+.code-cell div { display: grid; grid-template-columns: 1.5rem 1fr; gap: .5rem; }
+.code-cell code { font: inherit; }
 
 /* ---------- Check questions ---------- */
 

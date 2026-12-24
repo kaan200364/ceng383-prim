@@ -610,6 +610,7 @@ function stepper(last, backText, nextText, onChange) {
     element: html('div', { class: 'lab-tools' }, back, next),
     start: () => move(0),
     by: (change) => move(position + change),
+    go: move,
   };
 }
 
@@ -801,22 +802,21 @@ function questionsStage4() {
 
 // ---------- The six stages ----------
 
-function renderComingSoon(text) {
-  return (root) => root.append(
-    html('p', {}, text),
-    html('p', { class: 'message' }, 'This stage is not built yet.'),
-  );
-}
-
-// task: something the learner must do before the stage counts as passed.
-// questions: null while a stage is not built; such a stage cannot be passed.
+// tasks: what the learner must do, besides the questions, to pass the stage.
+// render(root, taskDone) calls taskDone(i) when task number i is done.
 const STAGES = [
-  { name: 'Graphs', title: 'From a map to a graph', render: renderStage1, questions: questionsStage1 },
-  { name: 'Spanning trees', title: 'Connect everything, waste nothing', render: renderStage2, questions: questionsStage2, task: 'Build a spanning tree' },
-  { name: 'Cheapest tree', title: 'The cheapest spanning tree', render: renderStage3, questions: questionsStage3, task: 'Build a spanning tree and compare it with the cheapest' },
-  { name: 'Prim\'s idea', title: 'Grow one tree', render: renderStage4, questions: questionsStage4, task: 'Follow the crew to the end and compare the two rules' },
-  { name: 'Step by step', title: 'Run the algorithm yourself', render: renderStage5, questions: questionsStage5, task: 'Follow one run to the end and compare the start vertices' },
-  { name: 'The program', title: 'From idea to program', render: renderComingSoon('How a computer finds the next edge quickly.'), questions: null },
+  { name: 'Graphs', title: 'From a map to a graph', render: renderStage1, questions: questionsStage1, tasks: [] },
+  { name: 'Spanning trees', title: 'Connect everything, waste nothing', render: renderStage2, questions: questionsStage2, tasks: ['Build a spanning tree'] },
+  { name: 'Cheapest tree', title: 'The cheapest spanning tree', render: renderStage3, questions: questionsStage3, tasks: ['Build a spanning tree and compare it with the cheapest'] },
+  { name: 'Prim\'s idea', title: 'Grow one tree', render: renderStage4, questions: questionsStage4, tasks: ['Follow the crew to the end and compare the two rules'] },
+  {
+    name: 'Step by step',
+    title: 'Run the algorithm yourself',
+    render: renderStage5,
+    questions: questionsStage5,
+    tasks: ['Watch one run to the end', 'Finish one run in which you choose the vertices', 'Run Prim from every start vertex'],
+  },
+  { name: 'The program', title: 'From idea to program', render: renderStage6, questions: questionsStage6, tasks: ['Follow the program to the last pop'] },
 ];
 
 // ---------- Progress ----------
@@ -930,15 +930,13 @@ function renderStage() {
   const heading = html('h1', { tabindex: '-1' }, `${index + 1}. ${stage.title}`);
   root.replaceChildren(heading);
 
-  let taskDone = !stage.task;
+  const taskDone = stage.tasks.map(() => false);
   let solved = 0;
   let updateGate = () => {};
-  stage.render(root, () => {
-    if (taskDone) return;
-    taskDone = true;
+  stage.render(root, (task = 0) => {
+    taskDone[task] = true;
     updateGate();
   });
-  if (!stage.questions) return;
 
   const questions = mixOptions(stage.questions());
   const check = html('section', { class: 'check' }, html('h2', {}, 'Check yourself'));
@@ -962,7 +960,7 @@ function renderStage() {
   root.append(check);
 
   updateGate = () => {
-    if (!progress.passed[index] && taskDone && solved === questions.length) {
+    if (!progress.passed[index] && taskDone.every(Boolean) && solved === questions.length) {
       progress.passed[index] = true;
       saveProgress();
       renderNav();
@@ -971,10 +969,13 @@ function renderStage() {
     const line = (done, text) => html('li', {}, `${done ? '✓' : '○'} ${text}`);
     if (progress.passed[index]) {
       const right = Object.values(firstTry).filter(Boolean).length;
-      todo.replaceChildren(line(true, `Stage passed. Right on the first try: ${right} of ${questions.length}`));
+      todo.replaceChildren(
+        line(true, `Stage passed. Right on the first try: ${right} of ${questions.length}`),
+        ...(index === STAGES.length - 1 ? [line(true, 'You have finished all six stages.')] : []),
+      );
     } else {
       todo.replaceChildren(
-        ...(stage.task ? [line(taskDone, stage.task)] : []),
+        ...stage.tasks.map((task, i) => line(taskDone[i], task)),
         line(solved === questions.length, `Answer the questions (${solved} of ${questions.length})`),
       );
     }
