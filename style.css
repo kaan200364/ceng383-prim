@@ -172,6 +172,8 @@ main:focus, h1:focus { outline: none; }
 .message { padding: .75rem 1rem; border-left: 5px solid var(--grey); background: var(--paper); }
 .message--good { border-left-color: var(--blue); background: var(--blue-pale); }
 .message--bad { border-left: 5px double var(--plum); }
+.message--wrong { border-left: 5px dashed var(--orange); background: var(--orange-pale); }
+.question-line { font-weight: 700; }
 .found { margin: 0; padding-left: 1.25rem; font-size: .9375rem; }
 
 /* ---------- Tables, the cable crew, two rules side by side ---------- */

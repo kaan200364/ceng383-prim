@@ -86,12 +86,14 @@ function drawGraph(container, graph, options = {}) {
   });
 
   return {
-    setVertex(v, state, mark = '') {
+    // label: optional new text for screen readers, for vertices whose state changes
+    setVertex(v, state, mark = '', label = '') {
       const group = vertexGroups[v];
       group.classList.remove(...[...group.classList].filter((c) => c.startsWith('vertex--')));
       group.classList.add(`vertex--${state}`);
       group.querySelector('.vertex-mark').textContent = mark;
-      if (onVertex) group.setAttribute('aria-pressed', String(state === 'selected'));
+      if (onVertex && label) group.setAttribute('aria-label', label);
+      else if (onVertex) group.setAttribute('aria-pressed', String(state === 'selected'));
     },
     setEdge(i, type, note = '') {
       const group = edgeGroups[i];

@@ -14,13 +14,49 @@ const GRAPH_H = { // graph H of the slides
   height: 420,
 };
 
+const GRAPH_TIES = { // the slides' graph with equal weights (test T4)
+  n: 5,
+  edges: [[0, 1, 9], [0, 2, 5], [0, 3, 2], [1, 3, 6], [1, 4, 5], [2, 3, 4], [2, 4, 5], [3, 4, 4]],
+  pos: [[80, 200], [365, 50], [365, 350], [365, 200], [650, 200]],
+  width: 730,
+  height: 400,
+};
+
 const show = (key) => (key === Infinity ? '∞' : String(key));
 const pairText = (pair) => `(${show(pair.key)},${pair.vertex})`;
 
-// All steps of one run: the state before the first pop, then one per pop.
-function buildSteps(graph, start) {
+// Records one run of prim(). On equal keys prim() takes the smaller vertex
+// number. If the learner has chosen another of the equal vertices, the run must
+// follow that choice: we give the chosen vertices the smallest numbers, run the
+// same prim(), and put the real numbers back into the snapshots.
+function recordRun(graph, start, choices = []) {
   const steps = [];
-  prim(primInput(graph), start, (step) => steps.push(step));
+  const all = Array.from({ length: graph.n }, (_, v) => v);
+  const real = [...choices, ...all.filter((v) => !choices.includes(v))]; // new number -> real
+  const renumbered = all.map((v) => real.indexOf(v));                    // real -> new number
+  const edges = graph.edges.map(([u, v, w]) => [renumbered[u], renumbered[v], w]);
+
+  const pair = (p) => ({ ...p, vertex: real[p.vertex] });
+  const edge = (e) => ({ ...e, u: real[e.u], v: real[e.v] });
+  const array = (values) => renumbered.map((x) => values[x]);
+  prim(primInput({ n: graph.n, edges }), renumbered[start], (step) => steps.push({
+    ...step,
+    pop: pair(step.pop),
+    edge: step.edge && edge(step.edge),
+    pushed: step.pushed.map(pair),
+    mst: step.mst.map(edge),
+    candidates: step.candidates.map(edge),
+    queue: step.queue.map(pair),
+    key: array(step.key),
+    parent: array(step.parent).map((p) => (p === -1 ? -1 : real[p])),
+    inTree: array(step.inTree),
+  }));
+  return steps;
+}
+
+// All steps of one run: the state before the first pop, then one per pop.
+function buildSteps(graph, start, choices = []) {
+  const steps = recordRun(graph, start, choices);
 
   const code = primCode();
   const firstRoot = code.findIndex((line) => line.tag === 'root');
@@ -72,14 +108,10 @@ function describeStep(graph, start, previous, step) {
     ];
   }
   const u = step.pop.vertex;
-  const finished = step.queue.length === 0
-    ? [html('p', { class: 'message message--good' }, `✓ The queue is empty and the program ends. The MST has ${step.mst.length} edges and weight ${step.total}.`)]
-    : [];
   if (step.stale) {
     return [
       html('h3', {}, `Pop ${pairText(step.pop)}: stale, skip`),
       html('p', {}, `Vertex ${u} joined the tree earlier with key ${step.key[u]}. This older pair has no use any more. Nothing changes.`),
-      ...finished,
     ];
   }
   return [
@@ -88,8 +120,62 @@ function describeStep(graph, start, previous, step) {
       ? `It has the smallest key in the queue. It joins through the edge ${cable(step.edge)}. Then it makes offers to its neighbours:`
       : 'The start vertex joins without an edge. Then it makes offers to its neighbours:'),
     html('ul', { class: 'offers' }, ...describeOffers(graph, previous, step).map((text) => html('li', {}, text))),
-    ...finished,
   ];
+}
+
+// ---------- The learner chooses the next vertex ----------
+
+const andList = (items) => (items.length < 2 ? items.join('')
+  : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+// Judges a choice. state: the step before the choice; last: the vertex that
+// joined last, or null. Returns { right, reasons: [text, ...] }.
+function judgeChoice(graph, state, last, v) {
+  const outside = state.key.map((_, x) => x).filter((x) => !state.inTree[x]);
+  const smallest = Math.min(...outside.map((x) => state.key[x]));
+  const best = outside.filter((x) => state.key[x] === smallest);
+  const bestText = best.length === 1 ? `vertex ${best[0]} has key` : `vertices ${andList(best)} have key`;
+
+  const edgeText = (x) => `${state.parent[x]}–${x} (${state.key[x]})`;
+
+  // Is v the nearest outside neighbour of the vertex that joined last?
+  const near = graph.edges
+    .filter(([a, b]) => (a === last && !state.inTree[b]) || (b === last && !state.inTree[a]))
+    .map(([a, b, w]) => ({ x: a === last ? b : a, w }));
+  const nearest = Math.min(...near.map((e) => e.w));
+  const isNearest = near.some((e) => e.x === v && e.w === nearest);
+
+  if (state.inTree[v]) {
+    return { right: false, reasons: [`Vertex ${v} is already in the tree. The next vertex must come from outside, so choose a white one.`] };
+  }
+  if (state.key[v] === smallest) {
+    // Right vertex, but the nearest-neighbour rule would use another edge.
+    const other = last === null ? -1 : edgeIndex(graph, last, v);
+    const note = isNearest && state.parent[v] !== last && graph.edges[other][2] > smallest
+      ? [`Look at the edge: ${v} joins through ${edgeText(v)}, not through ${last}–${v} (${graph.edges[other][2]}). Going on from the last vertex ${last} would pay more. That is the “nearest neighbour” trap of stage 4.`]
+      : [];
+    if (best.length === 1) return { right: true, reasons: note };
+    return {
+      right: true,
+      reasons: [...note, `${best.length === 2 ? 'Both' : 'All of'} ${andList(best)} have key ${smallest}, so each of them is a right choice. ${v === best[0]
+        ? 'The program would choose the same one, because it takes the smaller number.'
+        : `The program would take the smaller number, ${best[0]}. Your choice leads to the same total weight.`}`],
+    };
+  }
+  if (state.key[v] === Infinity) {
+    return {
+      right: false,
+      reasons: [last === null
+        ? `The key of ${v} is ∞. The tree is still empty, and only the start vertex ${best[0]} has key 0.`
+        : `The key of ${v} is ∞: no edge leads from the tree to ${v} yet, so it cannot join now.`],
+    };
+  }
+
+  const reasons = [`Vertex ${v} has key ${state.key[v]}, but ${bestText} ${smallest}, which is smaller. The cheapest edge that leads out of the tree is ${best.map(edgeText).join(' or ')}, not ${edgeText(v)}.`];
+  if (isNearest) {
+    reasons.push(`This is the “nearest neighbour” trap of stage 4: ${v} is the nearest neighbour of ${last}, the vertex that joined last. Prim compares the edges at all tree vertices, not only at the last one.`);
+  }
+  return { right: false, reasons };
 }
 
 function paintStep(view, graph, step) {
@@ -102,8 +188,8 @@ function paintStep(view, graph, step) {
     else view.setEdge(i, 'plain');
   });
   for (let v = 0; v < graph.n; v++) {
-    if (step.inTree[v]) view.setVertex(v, 'tree', '✓');
-    else view.setVertex(v, 'plain', `key ${show(step.key[v])}`);
+    if (step.inTree[v]) view.setVertex(v, 'tree', '✓', `Vertex ${v}, in the tree`);
+    else view.setVertex(v, 'plain', `key ${show(step.key[v])}`, `Vertex ${v}, key ${step.key[v] === Infinity ? 'infinity' : step.key[v]}`);
   }
 }
 
@@ -169,6 +255,8 @@ function codeView() {
 
 // Runs Prim from every vertex and lists the results.
 function compareStarts(graph) {
+  const weights = graph.edges.map((e) => e[2]);
+  const allDifferent = new Set(weights).size === weights.length;
   const name = (e) => edgeIndex(graph, e.u, e.v);
   const treeOf = (mst) => mst.map(name).sort((a, b) => a - b).join(' ');
   const runs = Array.from({ length: graph.n }, (_, s) => ({ s, ...prim(primInput(graph), s) }));
@@ -180,11 +268,13 @@ function compareStarts(graph) {
     html('p', { class: 'message message--good' },
       sameTotal ? `✓ The order changes, but the total weight is ${runs[0].total} from every start vertex. ` : 'The totals differ. ',
       sameTree ? 'Even the edges are the same.' : 'The edges are not always the same.'),
-    html('p', {}, 'All weights in this graph are different, so it has only one MST. In a graph with equal weights, another start vertex may give another tree, but the total weight is still the same.'));
+    html('p', {}, allDifferent
+      ? 'All weights in this graph are different, so it has only one MST. '
+      : 'Some weights in this graph are equal. ', 'In a graph with equal weights, another start vertex may give another tree, but the total weight is still the same.'));
 }
 
 function renderStage5(root, taskDone) {
-  const graphs = [['Campus', CAMPUS], ['Graph H', GRAPH_H], ['Graph W', GRAPH_W]];
+  const graphs = [['Campus', CAMPUS], ['Graph H', GRAPH_H], ['Graph W', GRAPH_W], ['Equal weights', GRAPH_TIES]];
   let finishedRun = false;
   let comparedStarts = false;
   const checkTask = () => {
@@ -199,13 +289,19 @@ function renderStage5(root, taskDone) {
       ['Priority queue', 'A waiting list of pairs (key, vertex) that always gives out the pair with the smallest key first. Taking a pair out is called a pop, putting one in is a push.'],
       ['Outdated pair', 'When v gets a better offer, a new pair is pushed and the old one stays in the queue. When an old pair comes out later, v is already in the tree: the pair is stale and is skipped.'],
     ]),
-    html('p', {}, 'Go through the run with Next and Back, or with the → and ← keys. Before each step, look at the queue and say which vertex joins next.'),
+    html('p', {}, 'First watch the program: use Next and Back, or the → and ← keys. Then choose the vertices yourself: click the vertex that joins next, or type its number.'),
   );
 
   // Controls
   const graphButtons = graphs.map(([name], i) => button(name, 'button', () => load(i, 0)));
+  const modeButtons = [['Watch the program', false], ['Choose the vertices yourself', true]].map(([name, choosing]) =>
+    button(name, 'button', () => {
+      choiceMode = choosing;
+      load(graphIndex, Number(startSelect.value));
+    }));
   const startSelect = html('select', { id: 'start-vertex' });
   startSelect.addEventListener('change', () => load(graphIndex, Number(startSelect.value)));
+  root.append(html('div', { class: 'lab-tools player-setup' }, ...modeButtons));
   root.append(html('div', { class: 'lab-tools player-setup' }, ...graphButtons,
     html('label', { for: 'start-vertex' }, 'Start vertex'), startSelect));
 
@@ -234,7 +330,9 @@ function renderStage5(root, taskDone) {
   );
 
   let graphIndex = -1;
-  let control;
+  let choiceMode = false;
+  let control = null; // Back and Next, only while watching
+  let choose = null;  // choose(v), only while the learner chooses
 
   function load(index, start) {
     const graph = graphs[index][1];
@@ -245,34 +343,124 @@ function renderStage5(root, taskDone) {
       startsBox.replaceChildren();
     }
     startSelect.value = String(start);
+    modeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(choiceMode === (i === 1))));
+    control = null;
+    choose = null;
 
-    const steps = buildSteps(graph, start);
     picture.replaceChildren();
-    const view = drawGraph(picture, graph, { title: `${graphs[index][0]}, Prim from vertex ${start}`, showWeights: true });
+    const view = drawGraph(picture, graph, {
+      title: `${graphs[index][0]}, Prim from vertex ${start}`,
+      showWeights: true,
+      onVertex: choiceMode ? (v) => choose(v) : null,
+    });
     drawLegend(picture, [['tree', 'in the tree'], ['chosen', 'added in this step'], ['candidate', 'candidate: leads out'], ['inside', 'both ends in the tree'], ['plain', 'not reached yet']]);
 
+    if (choiceMode) startChoosing(graph, start, view);
+    else startWatching(graph, start, view);
+  }
+
+  // Shows everything about a step except the explanation.
+  function showStep(graph, view, step, hideAnswer) {
+    paintStep(view, graph, step);
+    treeBox.replaceChildren(html('ul', { class: 'state-list' },
+      html('li', {}, html('strong', {}, 'Tree: '), step.mst.map(cable).join(', ') || 'no edges', `. Weight ${step.total}.`),
+      html('li', {}, html('strong', {}, 'Candidates: '), hideAnswer
+        ? 'the dashed edges in the picture.'
+        : `${step.candidates.map(cable).join(', ') || 'none'}.`)));
+    queueBox.replaceChildren(hideAnswer
+      ? html('p', { class: 'queue-empty' }, 'Hidden while you choose: its first pair would tell you the answer. Use the keys.')
+      : queueList(step));
+    arraysBox.replaceChildren(arraysTable(graph, step));
+    code.mark(step.lines);
+  }
+
+  function runFinished() {
+    finishedRun = true;
+    checkTask();
+  }
+
+  function startWatching(graph, start, view) {
+    const steps = buildSteps(graph, start);
     const counter = html('span', { class: 'player-counter' });
     control = stepper(steps.length - 1, 'Back', 'Next', (position) => {
       const step = steps[position];
       counter.textContent = position === 0 ? `Start, before pop 1 of ${steps.length - 1}` : `Pop ${position} of ${steps.length - 1}`;
-      paintStep(view, graph, step);
+      showStep(graph, view, step, false);
       explanation.replaceChildren(...describeStep(graph, start, steps[position - 1], step));
-      treeBox.replaceChildren(html('ul', { class: 'state-list' },
-        html('li', {}, html('strong', {}, 'Tree: '), step.mst.map(cable).join(', ') || 'no edges', `. Weight ${step.total}.`),
-        html('li', {}, html('strong', {}, 'Candidates: '), step.candidates.map(cable).join(', ') || 'none', '.')));
-      queueBox.replaceChildren(queueList(step));
-      arraysBox.replaceChildren(arraysTable(graph, step));
-      code.mark(step.lines);
       if (position === steps.length - 1) {
-        finishedRun = true;
-        checkTask();
+        explanation.append(html('p', { class: 'message message--good' }, `✓ The queue is empty and the program ends. The MST has ${step.mst.length} edges and weight ${step.total}.`));
+        runFinished();
       }
     });
     stepBar.replaceChildren(control.element, counter);
     control.start();
   }
 
-  // Arrow keys work anywhere on the page, except where they already have a job.
+  function startChoosing(graph, start, view) {
+    const choices = [];       // vertices in the order in which they joined
+    let rightFirstTry = 0;
+    let missed = false;       // was there a wrong choice since the last join?
+    let state = buildSteps(graph, start)[0];
+    const counter = html('span', { class: 'player-counter' });
+    stepBar.replaceChildren(
+      html('div', { class: 'lab-tools' }, button('Start again', 'button', () => load(graphIndex, start))), counter);
+
+    const updateCounter = () => {
+      counter.textContent = `In the tree: ${choices.length} of ${graph.n}. Right on the first try: ${rightFirstTry}`;
+    };
+    const question = () => html('p', { class: 'question-line' }, 'Which vertex joins next?');
+
+    showStep(graph, view, state, true);
+    updateCounter();
+    explanation.replaceChildren(
+      html('h3', {}, 'Your turn'),
+      html('p', {}, `You are the program now. The start vertex is ${start}. It has key 0, and all other keys are ∞.`),
+      html('p', {}, 'Click a vertex, or type its number. With the Tab key you can move to a vertex and press Enter.'),
+      question());
+
+    choose = (v) => {
+      if (choices.length === graph.n) return; // finished
+      const last = choices.length > 0 ? choices[choices.length - 1] : null;
+      const verdict = judgeChoice(graph, state, last, v);
+      paintStep(view, graph, state); // removes the ✗ of an earlier wrong choice
+
+      if (!verdict.right) {
+        missed = true;
+        if (state.inTree[v]) view.setVertex(v, 'tree', '✗', `Vertex ${v}, in the tree`);
+        else view.setVertex(v, 'plain', `✗ key ${show(state.key[v])}`, `Vertex ${v}, key ${state.key[v] === Infinity ? 'infinity' : state.key[v]}`);
+        explanation.replaceChildren(
+          html('h3', {}, `✗ Not vertex ${v}`),
+          ...verdict.reasons.map((text) => html('p', { class: 'message message--wrong' }, text)),
+          html('p', { class: 'question-line' }, 'Try again: which vertex joins next?'));
+        return;
+      }
+
+      if (!missed) rightFirstTry++;
+      missed = false;
+      choices.push(v);
+      // The same prim() runs again and follows the learner's choices.
+      const steps = buildSteps(graph, start, choices);
+      const now = steps.findIndex((step) => step.pop && !step.stale && step.pop.vertex === v);
+      const skipped = [];
+      for (let i = now - 1; steps[i].stale; i--) skipped.unshift(pairText(steps[i].pop));
+      state = steps[now];
+      const finished = choices.length === graph.n;
+
+      showStep(graph, view, state, !finished);
+      updateCounter();
+      explanation.replaceChildren(
+        html('p', { class: 'message message--good' }, `✓ Right. ${verdict.reasons.join(' ')}`),
+        ...(skipped.length > 0 ? [html('p', {}, `Before this, the program popped ${andList(skipped)} and skipped ${skipped.length === 1 ? 'it' : 'them'} as stale.`)] : []),
+        ...describeStep(graph, start, steps[now - 1], state),
+        finished
+          ? html('p', { class: 'message message--good' }, `✓ Finished: all ${graph.n} vertices are in the tree, and its weight is ${state.total}. You were right on the first try for ${rightFirstTry} of ${graph.n} vertices. ${state.queue.length > 0 ? 'Every pair left in the queue is outdated and will be skipped.' : ''}`)
+          : question());
+      if (finished) runFinished();
+    };
+  }
+
+  // Arrow keys (watching) and number keys (choosing) work anywhere on the page, except
+  // where they already have a job.
   function onKey(event) {
     if (!stepBar.isConnected) { // the learner has left this stage
       document.removeEventListener('keydown', onKey);
@@ -280,8 +468,9 @@ function renderStage5(root, taskDone) {
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.target.closest('select, input, textarea, .table-box')) return;
-    if (event.key === 'ArrowRight') control.by(1);
-    else if (event.key === 'ArrowLeft') control.by(-1);
+    if (control && event.key === 'ArrowRight') control.by(1);
+    else if (control && event.key === 'ArrowLeft') control.by(-1);
+    else if (choose && /^[0-9]$/.test(event.key) && Number(event.key) < graphs[graphIndex][1].n) choose(Number(event.key));
     else return;
     event.preventDefault();
   }
