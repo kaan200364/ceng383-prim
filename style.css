@@ -174,6 +174,23 @@ main:focus, h1:focus { outline: none; }
 .message--bad { border-left: 5px double var(--plum); }
 .found { margin: 0; padding-left: 1.25rem; font-size: .9375rem; }
 
+/* ---------- Tables, the cable crew, two rules side by side ---------- */
+
+.table-box { overflow-x: auto; margin: 1.5rem 0; }
+table { border-collapse: collapse; background: var(--card); font-variant-numeric: tabular-nums; }
+th, td { padding: .5rem .9rem; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { border-bottom: 2px solid var(--ink); }
+.table-note { margin: .5rem 0 0; font-size: .9375rem; color: var(--ink-soft); }
+u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+.candidates { list-style: none; margin: 0 0 1rem; padding: 0; }
+.candidates li { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem .6rem; border-left: 4px dashed var(--orange); margin-bottom: .3rem; }
+.candidates .is-laid { border-left: 6px solid #000; font-weight: 700; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1rem; }
+.cost { margin: .5rem 0 0; font-size: 1.25rem; font-weight: 700; }
+.button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
 /* ---------- Check questions ---------- */
 
 .check { margin-top: 3.5rem; padding-top: .5rem; border-top: 3px solid var(--ink); }
@@ -198,7 +215,7 @@ main:focus, h1:focus { outline: none; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 4rem; padding-top: 1rem; padding-bottom: 2rem; color: var(--ink-soft); font-size: .9375rem; }
 
 @media (max-width: 52rem) {
-  .lab { grid-template-columns: minmax(0, 1fr); }
+  .lab, .pair { grid-template-columns: minmax(0, 1fr); }
   .stage-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stage-state { font-size: .75rem; }
   .terms div { grid-template-columns: 1fr; gap: 0; }
