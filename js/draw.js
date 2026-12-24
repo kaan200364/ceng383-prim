@@ -128,13 +128,20 @@ function drawBuilding(group, name) {
 }
 
 // A legend with the same classes as the drawing, so the two always agree.
-// items: [[edge type, text], ...]
+// items: [[edge type, text], ...]; the type 'vertex' shows a vertex of the tree
 function drawLegend(container, items) {
   const list = document.createElement('ul');
   list.className = 'legend';
   for (const [type, text] of items) {
     const item = document.createElement('li');
     const svg = svgElement('svg', { viewBox: '0 0 56 14', 'aria-hidden': 'true' }, item);
+    if (type === 'vertex') {
+      const vertex = svgElement('g', { class: 'vertex--tree' }, svg);
+      svgElement('circle', { class: 'vertex-dot', cx: 28, cy: 7, r: 6 }, vertex);
+      item.append(text);
+      list.append(item);
+      continue;
+    }
     const group = svgElement('g', { class: `edge--${type}` }, svg);
     svgElement('line', { class: 'line', x1: 2, y1: 7, x2: 54, y2: 7 }, group);
     svgElement('line', { class: 'line-core', x1: 2, y1: 7, x2: 54, y2: 7 }, group);

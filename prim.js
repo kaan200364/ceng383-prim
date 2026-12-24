@@ -35,7 +35,8 @@ function parseGraph(text) {
 }
 
 // Binary min-heap of { key, vertex } pairs. Smallest key on top;
-// on equal keys, the smaller vertex number (like std::pair in the notes).
+// on equal keys, the smaller vertex number, the tie rule of the array version
+// in the notes (Section 6.3).
 class MinHeap {
   constructor() {
     this.items = [];

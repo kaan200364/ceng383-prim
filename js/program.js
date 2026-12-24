@@ -161,7 +161,7 @@ function renderStage6(root, taskDone) {
     html('p', {}, 'This method is called lazy deletion: old pairs are not removed at once, but thrown away when they come out.'),
 
     html('h2', {}, 'From pseudocode to the program'),
-    html('p', {}, 'On the left is the pseudocode with the line numbers of the lecture notes. On the right are the lines of prim(), the function that has computed every result in this app.'),
+    html('p', {}, 'On the left is the pseudocode with the line numbers of the lecture notes. On the right are the lines of prim(), the function that finds every minimum spanning tree in this app.'),
     pseudocodeTable(),
     html('p', {}, `${capital(lineText(linesStarting('while (root', 'root = next')))} contain one more loop around all this. It matters only for a graph that is not connected: when the queue is empty and vertices are left over, the program starts a new tree.`),
 
@@ -225,7 +225,7 @@ function renderStage6(root, taskDone) {
     html('h2', {}, 'How long does it take?'),
     html('p', {}, 'Count the pushes. The program looks at every edge twice, once from each end. When it looks for the second time, the other end is already in the tree, so nothing is pushed. Each edge therefore causes at most one push. With the pair of the start vertex, a connected graph with m edges needs at most m + 1 pushes, and exactly as many pops.'),
     table(['Graph', 'n', 'm', 'Limit m + 1', 'Pushes', 'Pops', 'Stale'], measured),
-    html('p', {}, 'Each push and each pop costs about log₂ m steps at most. Together this is about m × log m steps. Because m is smaller than n², log m is smaller than 2 × log n, so we may write log n instead:'),
+    html('p', {}, 'Each push and each pop costs about log₂ m steps at most, so all of them together cost about m × log m steps. The program also reads every neighbour list once. That is 2m entries, because every edge is in two lists. This grows more slowly than m × log m, so it does not change the result. Because m is smaller than n², log m is smaller than 2 × log n, so we may write log n instead:'),
     html('p', { class: 'message message--good' }, 'The running time is O(m log n), where n is the number of vertices and m the number of edges.'),
     html('p', {}, 'The O means that we leave out constant factors like the 2 and look only at how the time grows. Is it better than looking at all keys in every round? That depends on the graph:'),
     table(['Graph', 'Vertices n', 'Edges m', 'All keys: n²', 'Queue: m × log₂ n'], [
@@ -271,7 +271,7 @@ function questionsStage6() {
     {
       text: 'A connected graph has n vertices and m edges. How many pairs does the program push at most?',
       options: [
-        { text: 'm + 1', correct: true, why: `At most one push for each edge, and one for the start vertex. The campus graph has m = ${m}, so the limit is ${m + 1}. The real number is ${work.pushes}. Each push and pop costs about log n, which gives O(m log n).` },
+        { text: 'm + 1', correct: true, why: `At most one push for each edge, and one for the start vertex. The campus graph has m = ${m}, so the limit is ${m + 1}. The real number is ${work.pushes}. Each push and pop costs about log m steps at most. That gives O(m log m), which is the same as O(m log n).` },
         { text: 'n', correct: false, why: `A vertex can be pushed more than once, each time it gets a better offer. The campus graph has ${CAMPUS.n} vertices but ${work.pushes} pushes.` },
         { text: '2m', correct: false, why: 'Each edge is looked at twice, but at the second look the other end is already in the tree, so only one of the two looks can push.' },
       ],

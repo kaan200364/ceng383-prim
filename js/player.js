@@ -295,7 +295,7 @@ function renderStage5(root, taskDone) {
   root.append(
     html('p', {}, 'Now the crew\'s work becomes a program. The program does not search all edges again every day. It remembers one number for each vertex outside the tree and keeps its choices in a queue.'),
     termList([
-      ['key[v]', 'The best offer to v so far: the weight of the cheapest edge found between the tree and v. ∞ means no offer yet. It is the weight of one edge, not a distance from the start.'],
+      ['key[v]', 'The best offer to v so far: the weight of the cheapest edge found between the tree and v. ∞ means no offer yet. It is the weight of one edge, not a distance from the start. Only the start vertex is special: its key is set to 0, so that it comes first.'],
       ['parent[v]', 'The tree vertex at the other end of that edge. −1 means none.'],
       ['Priority queue', 'A waiting list of pairs (key, vertex) that always gives out the pair with the smallest key first. Taking a pair out is called a pop, putting one in is a push.'],
       ['Outdated pair', 'When v gets a better offer, a new pair is pushed and the old one stays in the queue. When an old pair comes out later, v is already in the tree: the pair is stale and is skipped.'],
@@ -489,7 +489,7 @@ function questionsStage5() {
     {
       text: `Campus graph from vertex 0: after vertex 2 has joined, key[4] = ${after2.key[4]}. What does this number mean?`,
       options: [
-        { text: `The cheapest edge found so far from the tree to 4 costs ${after2.key[4]}.`, correct: true, why: `It is the edge ${after2.parent[4]}–4. A key is always the weight of one edge.` },
+        { text: `The cheapest edge found so far from the tree to 4 costs ${after2.key[4]}.`, correct: true, why: `It is the edge ${after2.parent[4]}–4. An offer is always the weight of one edge, never the cost of a whole way.` },
         { text: `The way from the start vertex 0 to 4 costs ${after2.key[4]}.`, correct: false, why: `A key is not a distance. The way 0–2–4 costs ${after2.key[2]} + ${after2.key[4]}, but Prim never adds these numbers up.` },
         { text: `Vertex 4 will join the tree through an edge of cost ${after2.key[4]}.`, correct: false, why: `Not necessarily: a better offer may still come. Vertex 4 joins later through ${cable(after4.edge)}.` },
       ],

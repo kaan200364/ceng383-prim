@@ -280,7 +280,7 @@ function questionsStage1() {
 function renderStage2(root, taskDone) {
   root.append(
     html('p', {}, 'Cables cost money, and some paths are more expensive than others. We write the cost on each edge and call it the weight of the edge. The cost of a network is the sum of the weights of its edges.'),
-    html('p', {}, 'Here is a smaller graph with 5 vertices. Choose edges until every vertex is connected to all the others, perhaps through other vertices, and no edge is wasted. Watch out for cycles: a cycle is a route along different edges that ends where it began.'),
+    html('p', {}, 'Here is a smaller graph with 5 vertices. Choose edges until every vertex is connected to all the others, perhaps through other vertices, and no edge is wasted. Watch out for cycles: a cycle is a route along different edges that ends where it began and visits no other vertex twice.'),
   );
 
   const { picture, panel } = lab(root);
@@ -351,7 +351,7 @@ function renderStage2(root, taskDone) {
     html('h2', {}, 'What you just built'),
     termList([
       ['Weight', 'The number on an edge: here, the cost of that cable.'],
-      ['Cycle', 'A walk along different edges that ends where it began. In a cycle, one edge is always unnecessary.'],
+      ['Cycle', 'A walk along different edges that ends where it began and visits no other vertex twice. In a cycle, one edge is always unnecessary.'],
       ['Spanning tree', 'A choice of edges that connects every vertex and has no cycle.'],
     ]),
     html('h2', {}, 'Why always n − 1 edges?'),
@@ -624,6 +624,7 @@ function renderStage4(root, taskDone) {
   root.append(
     html('p', {}, 'Imagine a cable crew that starts at building 0. Every morning it looks at all cables that lead out of the network: one end at a connected building, the other end at a building that is not connected yet. It lays the cheapest of them, and the building at the far end joins the network.'),
     html('p', {}, 'Before you press Next day, guess which cable the crew will lay tomorrow.'),
+    html('p', {}, 'The figures in the lecture notes show the network at the start of each day. There, the building that joins today is still white.'),
   );
   renderCrew(root, () => {
     crewFinished = true;
@@ -633,7 +634,7 @@ function renderStage4(root, taskDone) {
   root.append(
     html('h2', {}, 'This is Prim\'s algorithm'),
     html('p', { class: 'message message--good' }, 'Start with one vertex. Repeat until every vertex is in the tree: add the cheapest edge that leads from a vertex in the tree to a vertex outside it.'),
-    html('p', {}, 'An edge with both ends in the tree never leads out again. Adding it would close a cycle, so it is out for good.'),
+    html('p', {}, 'An edge with both ends in the tree never leads out again. If it is not an edge of the tree itself, adding it would close a cycle, so it is out for good.'),
     html('h2', {}, 'A tempting rule that fails'),
     html('p', {}, 'It sounds easier to look only at the building where the crew worked last and go on to its nearest unconnected neighbour. Run both rules side by side and watch for the first day on which they disagree.'),
   );
@@ -658,7 +659,7 @@ function renderCrew(root, onFinished) {
   const control = stepper(days.length, 'Previous day', 'Next day', update);
   picture.append(control.element);
   const view = drawGraph(picture, CAMPUS, { title: 'The network of the cable crew on the campus graph', showWeights: true });
-  drawLegend(picture, [['tree', 'laid earlier'], ['candidate', 'leads out'], ['chosen', 'laid today'], ['inside', 'both ends connected'], ['plain', 'not reached yet']]);
+  drawLegend(picture, [['tree', 'laid earlier'], ['candidate', 'leads out'], ['chosen', 'laid today'], ['inside', 'both ends connected'], ['plain', 'not reached yet'], ['vertex', 'a vertex that joins today is already drawn blue']]);
   root.append(rows);
 
   // position 0 .. last-1: a day; position last: the finished network
