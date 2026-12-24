@@ -8,3 +8,5 @@ T7 weight 3 edges 3 connected yes
 T8 weight -3 edges 3 connected yes
 T9 weight 6995 edges 999 connected yes
 T10 weight 26733205 edges 99999 connected yes
+T11 weight 3 edges 2 connected no
+T12 weight 6 edges 3 connected yes
