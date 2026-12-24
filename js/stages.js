@@ -606,7 +606,11 @@ function stepper(last, backText, nextText, onChange) {
     next.setAttribute('aria-disabled', String(position === last));
     onChange(position);
   }
-  return { element: html('div', { class: 'lab-tools' }, back, next), start: () => move(0) };
+  return {
+    element: html('div', { class: 'lab-tools' }, back, next),
+    start: () => move(0),
+    by: (change) => move(position + change),
+  };
 }
 
 function renderStage4(root, taskDone) {
@@ -665,7 +669,7 @@ function renderCrew(root, onFinished) {
     if (day) {
       panel.replaceChildren(
         html('h3', {}, `Day ${position + 1}`),
-        html('p', {}, `Connected: ${networkOf(day.before)}. Cables that lead out, cheapest first:`),
+        html('p', {}, `Connected in the morning: ${networkOf(day.before)}. Cables that lead out, cheapest first:`),
         html('ul', { class: 'candidates' }, ...day.candidates.map((e, i) => html('li', { class: i === 0 ? 'is-laid' : '' },
           html('span', {}, cable(e)),
           html('span', {}, [i === 0 ? 'laid today' : '', e.u === day.newest ? 'new' : ''].filter(Boolean).join(', '))))),
@@ -681,7 +685,7 @@ function renderCrew(root, onFinished) {
     }
 
     rows.replaceChildren(table(
-      ['Day', 'Connected', 'Cables that lead out (cost)', 'Laid', 'Joins'],
+      ['Day', 'Connected in the morning', 'Cables that lead out (cost)', 'Laid', 'Joins'],
       days.slice(0, position + 1).map((d, i) => [
         i + 1,
         networkOf(d.before),
@@ -811,7 +815,7 @@ const STAGES = [
   { name: 'Spanning trees', title: 'Connect everything, waste nothing', render: renderStage2, questions: questionsStage2, task: 'Build a spanning tree' },
   { name: 'Cheapest tree', title: 'The cheapest spanning tree', render: renderStage3, questions: questionsStage3, task: 'Build a spanning tree and compare it with the cheapest' },
   { name: 'Prim\'s idea', title: 'Grow one tree', render: renderStage4, questions: questionsStage4, task: 'Follow the crew to the end and compare the two rules' },
-  { name: 'Step by step', title: 'Run the algorithm yourself', render: renderComingSoon('Prim\'s algorithm one step at a time.'), questions: null },
+  { name: 'Step by step', title: 'Run the algorithm yourself', render: renderStage5, questions: questionsStage5, task: 'Follow one run to the end and compare the start vertices' },
   { name: 'The program', title: 'From idea to program', render: renderComingSoon('How a computer finds the next edge quickly.'), questions: null },
 ];
 

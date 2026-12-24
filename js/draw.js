@@ -80,7 +80,7 @@ function drawGraph(container, graph, options = {}) {
     svgElement('circle', { class: 'vertex-dot', r: 22 }, circle);
     svgElement('text', { class: 'vertex-number' }, circle, v);
     if (names) drawBuilding(group, names[v]);
-    svgElement('text', { class: 'vertex-mark', x: 27, y: -20 }, group);
+    svgElement('text', { class: 'vertex-mark', x: 18, y: -22 }, group);
     if (onVertex) makeClickable(group, names ? `${names[v]}, number ${v}` : `Vertex ${v}`, () => onVertex(v));
     return group;
   });
