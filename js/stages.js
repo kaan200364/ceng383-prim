@@ -280,7 +280,7 @@ function questionsStage1() {
 function renderStage2(root, taskDone) {
   root.append(
     html('p', {}, 'Cables cost money, and some paths are more expensive than others. We write the cost on each edge and call it the weight of the edge. The cost of a network is the sum of the weights of its edges.'),
-    html('p', {}, 'Here is a smaller graph with 5 vertices. Choose edges until every vertex is connected to all the others, perhaps through other vertices, and no edge is wasted.'),
+    html('p', {}, 'Here is a smaller graph with 5 vertices. Choose edges until every vertex is connected to all the others, perhaps through other vertices, and no edge is wasted. Watch out for cycles: a cycle is a route along different edges that ends where it began.'),
   );
 
   const { picture, panel } = lab(root);
@@ -327,12 +327,12 @@ function renderStage2(root, taskDone) {
       text = `Nothing is connected yet: ${n} vertices, ${n} separate pieces. Click an edge to choose it.`;
     } else if (state.loop) {
       kind = ' message--bad';
-      text = `${state.loop.join('–')} is a loop. You can remove any one of its edges and lose no connection, so one of them is wasted money.`;
+      text = `${state.loop.join('–')} is a cycle. You can remove any one of its edges and lose no connection, so one of them is wasted money.`;
     } else if (!state.isSpanningTree) {
-      text = `No loop so far. The pieces are ${state.pieces.map((p) => `{${p.join(', ')}}`).join(' ')}. Choose an edge that joins two different pieces.`;
+      text = `No cycle so far. The pieces are ${state.pieces.map((p) => `{${p.join(', ')}}`).join(' ')}. Choose an edge that joins two different pieces.`;
     } else {
       kind = ' message--good';
-      text = `✓ This is a spanning tree: ${n - 1} edges, one piece, no loop. It costs ${state.cost}. Can you build a different one?`;
+      text = `✓ This is a spanning tree: ${n - 1} edges, one piece, no cycle. It costs ${state.cost}. Can you build a different one?`;
       found.set(list.map(edgeName).join(', '), state.cost);
       taskDone();
     }
@@ -351,7 +351,7 @@ function renderStage2(root, taskDone) {
     html('h2', {}, 'What you just built'),
     termList([
       ['Weight', 'The number on an edge: here, the cost of that cable.'],
-      ['Cycle', 'A loop: a walk along different edges that ends where it began. In a cycle, one edge is always unnecessary.'],
+      ['Cycle', 'A walk along different edges that ends where it began. In a cycle, one edge is always unnecessary.'],
       ['Spanning tree', 'A choice of edges that connects every vertex and has no cycle.'],
     ]),
     html('h2', {}, 'Why always n − 1 edges?'),
@@ -587,6 +587,7 @@ function paintNetwork(view, graph, start, laid, candidates, today) {
     else if (inside.has(u) && inside.has(v)) view.setEdge(i, 'inside');
     else view.setEdge(i, 'plain');
   });
+  if (today) inside.add(today.v); // it joins today, so it is drawn as connected
   for (let v = 0; v < graph.n; v++) {
     if (inside.has(v)) view.setVertex(v, 'tree', '✓');
     else view.setVertex(v, 'plain');
